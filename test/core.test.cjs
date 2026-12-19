@@ -15,6 +15,13 @@ const event = (id, at, extra = {}) => ({
 });
 const filename = (e) => String(e.at).padStart(13, '0') + '-' + e.id + '.json';
 
+async function makeSpoolFixture(t) {
+  // The host temp path may be an alias; only deliberate test links should exercise rejection.
+  const root = await fs.mkdtemp(path.join(await fs.realpath(os.tmpdir()), 'turnlight-core-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  return root;
+}
+
 test('event environment and exact allowlist', () => {
   const base = path.resolve('synthetic-root');
   assert.equal(eventDirectory({ TURNLIGHT_DATA_DIR: base, LOCALAPPDATA: 'unselected' }), path.join(base, 'events'));
@@ -36,8 +43,7 @@ test('event environment and exact allowlist', () => {
 });
 
 test('spool publishes exact safe JSON, survives concurrent writers and reads chronologically', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'turnlight-core-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const root = await makeSpoolFixture(t);
   const dir = path.join(root, 'events');
   assert.deepEqual(await readEvents({ dir }), []);
   const now = Date.now();
@@ -55,8 +61,7 @@ test('spool publishes exact safe JSON, survives concurrent writers and reads chr
 });
 
 test('spool never follows directory links/hardlinked files; rejects corrupt, future and oversized files', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'turnlight-core-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const root = await makeSpoolFixture(t);
   const dir = path.join(root, 'spool');
   const outside = path.join(root, 'outside');
   await fs.mkdir(outside);

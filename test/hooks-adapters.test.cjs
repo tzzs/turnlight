@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { spawnSync } = require('node:child_process');
-const { mkdtempSync, writeFileSync } = require('node:fs');
+const { mkdtempSync, realpathSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { Readable } = require('node:stream');
@@ -102,8 +102,10 @@ test('relay drops malformed, oversized, unreadable and unknown input without wri
   assert.equal(reject, 1);
 });
 
-test('child relay exits 0 silently; cross-harness events are persisted via the real store', async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'turnlight-hooks-'));
+test('child relay exits 0 silently; cross-harness events are persisted via the real store', async t => {
+  // Native realpath expands Windows short names, matching the spool's async realpath.
+  const dir = mkdtempSync(path.join(realpathSync.native(tmpdir()), 'turnlight-hooks-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const [source, label] of [['codex', 'Stop'], ['claude', 'StopFailure']]) {
     const ret = spawnSync(process.execPath, [relayPath, source, '--dir', dir], {
       input: JSON.stringify({ ...base, hook_event_name: label }), timeout: 2500, encoding: 'utf8', windowsHide: true,
