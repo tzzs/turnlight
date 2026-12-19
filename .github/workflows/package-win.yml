@@ -1,0 +1,72 @@
+name: Package Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.19.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Verify package version for a tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -cne "v$version") {
+            throw 'The tag does not match package.json version.'
+          }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      # The packaging script downloads its explicitly pinned Electron runtime.
+      - run: npm run package:win
+      - name: Select the single unpacked Windows artifact
+        id: unpacked
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
+          $dist = Get-Item -LiteralPath 'dist'
+          if ($dist.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'The dist directory must not be a link.'
+          }
+          $prefix = [regex]::Escape("win-$version-")
+          $outputs = @(Get-ChildItem -LiteralPath $dist.FullName -Directory |
+            Where-Object { $_.Name -cmatch "^$prefix[0-9a-f]{8}$" })
+          if ($outputs.Count -ne 1) {
+            throw 'Expected exactly one Windows x64 package output directory.'
+          }
+          $artifact = Join-Path $outputs[0].FullName 'Turnlight-win32-x64'
+          $directories = @(Get-ChildItem -LiteralPath $outputs[0].FullName -Directory)
+          if ($directories.Count -ne 1 -or $directories[0].FullName -cne $artifact) {
+            throw 'Expected exactly one unpacked Turnlight-win32-x64 directory.'
+          }
+          $exe = @(Get-ChildItem -LiteralPath $artifact -File -Filter 'Turnlight.exe')
+          if ($exe.Count -ne 1 -or $exe[0].Length -eq 0) {
+            throw 'Expected one non-empty Turnlight.exe in the unpacked Windows artifact.'
+          }
+          $links = @($outputs[0], $directories[0]) + @(Get-ChildItem -LiteralPath $artifact -Force -Recurse |
+            Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint })
+          if ($links.Where({ $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count -ne 0) {
+            throw 'Package output must not contain links.'
+          }
+          "path=dist/$($outputs[0].Name)/Turnlight-win32-x64" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Turnlight-windows-x64-unsigned
+          path: ${{ steps.unpacked.outputs.path }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1

@@ -1,0 +1,23 @@
+{
+  "name": "turnlight",
+  "version": "0.1.0",
+  "private": true,
+  "productName": "Turnlight",
+  "author": "Turnlight contributors",
+  "license": "MIT",
+  "description": "Local Windows activity board for coding agents.",
+  "main": "app/main.cjs",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.cjs\"",
+    "package:win": "node scripts/package-win.cjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}
