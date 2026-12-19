@@ -103,7 +103,8 @@ test('relay drops malformed, oversized, unreadable and unknown input without wri
 });
 
 test('child relay exits 0 silently; cross-harness events are persisted via the real store', async t => {
-  const dir = mkdtempSync(path.join(realpathSync(tmpdir()), 'turnlight-hooks-'));
+  // Native realpath expands Windows short names, matching the spool's async realpath.
+  const dir = mkdtempSync(path.join(realpathSync.native(tmpdir()), 'turnlight-hooks-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   for (const [source, label] of [['codex', 'Stop'], ['claude', 'StopFailure']]) {
     const ret = spawnSync(process.execPath, [relayPath, source, '--dir', dir], {
