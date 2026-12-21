@@ -90,3 +90,53 @@ footer {display:flex;justify-content:space-between;gap:5px 16px;flex-wrap:wrap;b
  .badge::before,h1::before {border:1px solid CanvasText}
  .controls button {border-color:ButtonText}
 }
+
+.theme-control {display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.theme-control select {font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:3px;min-height:36px;padding:3px 4px}
+:root[data-theme="tide"] {color-scheme:dark;--bg:#101d28;--ink:#f1f4f1;--muted:#bbcad0;--line:#6c8390;--well:#253744;--attention:#ffd388;--focus:#bee2ff}
+:root[data-theme="sun"] {color-scheme:light;--bg:#f3e7d2;--ink:#29221b;--muted:#5a4b3a;--line:#96806a;--well:#eee0c1;--attention:#77450f;--focus:#194e81}
+:root[data-theme="grid"] {color-scheme:dark;--bg:#111a15;--ink:#dce9d6;--muted:#b1c4ae;--line:#677d6b;--well:#233428;--attention:#f3cd86;--focus:#b3eac5}
+.ambient-scenery {position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.ambient-scenery::before,.ambient-scenery::after {content:"";position:absolute;pointer-events:none}
+:root[data-theme="tide"] .ambient-scenery::before {inset:4% -24% -57%;
+  background:repeating-radial-gradient(ellipse at 52% 83%,transparent 0 22px,#739cb733 23px 24px,transparent 26px 36px);
+  transform:skewY(-8deg);animation:tide-drift 33s ease-in-out infinite alternate}
+:root[data-theme="tide"] .ambient-scenery::after {inset:0;background:linear-gradient(180deg,#101d28 6%,#101d28ee 30%,transparent 78%)}
+:root[data-theme="sun"] .ambient-scenery::before {width:min(73vw,74vh);aspect-ratio:1;right:5%;top:11%;
+  border-radius:50%;border:1px solid #92522459;box-shadow:0 0 0 25px #b8804820,0 0 0 52px #b880481c;
+  background:linear-gradient(135deg,#d6a2676b,#f7d9a39c 45%,#e8bf858f);animation:sun-drift 46s ease-in-out infinite alternate}
+:root[data-theme="grid"] .ambient-scenery::before {inset:0;
+  background:repeating-linear-gradient(90deg,#80a48b28 0 1px,transparent 1px 33px),repeating-linear-gradient(0deg,#80a48b28 0 1px,transparent 1px 33px);
+  mask-image:linear-gradient(135deg,transparent 8%,#000 94%)}
+:root[data-theme="grid"] .ambient-scenery::after {inset:0 -25% 0 -50%;background:linear-gradient(90deg,transparent 25%,#8fc3a124 50%,transparent 73%);
+  transform:translateX(-7%);animation:grid-drift 38s ease-in-out infinite alternate}
+@keyframes tide-drift {to {transform:translate(-4%,5%) skewY(-5deg)}}
+@keyframes sun-drift {to {transform:translate(-8%,10%)}}
+@keyframes grid-drift {to {transform:translateX(27%)}}
+:root[data-motion-paused="true"] .ambient-scenery::before,
+:root[data-motion-paused="true"] .ambient-scenery::after,
+:root[data-clock-visible="false"] .ambient-scenery::before,
+:root[data-clock-visible="false"] .ambient-scenery::after {animation-play-state:paused}
+:root:not([data-theme="board"]) .shell {position:relative}
+.ambient {display:flex;min-height:min(67vh,690px);flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:32px clamp(0px,4vw,58px)}
+.ambient-date {margin:0;font-size:clamp(14px,2.2vw,26px);font-weight:640;color:var(--muted)}
+.ambient-clock {display:block;font-size:clamp(72px,16vw,216px);line-height:.95;font-weight:620;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+:root[data-theme="sun"] .ambient-clock {font-family:Georgia,serif;font-weight:400;letter-spacing:0}
+:root[data-theme="grid"] .ambient-clock {font-family:"Cascadia Mono",Consolas,monospace;font-weight:550;letter-spacing:0}
+.ambient-feed {font-size:clamp(13px,1.45vw,17px);color:var(--muted);margin:7px 0 12px}
+.ambient-stats {display:flex;flex-wrap:wrap;gap:10px 24px;width:min(100%,580px);padding-block-start:13px;border-block-start:1px solid var(--line);margin:0}
+.ambient-stats div {display:grid;gap:1px;flex:1 0 68px}
+.ambient-stats dt {color:var(--muted);font-size:12px}
+.ambient-stats dd {margin:0;font-size:clamp(21px,3vw,33px);font-weight:650;font-variant-numeric:tabular-nums}
+.ambient-stats [data-state="attention"] dd {color:var(--attention)}
+@media(max-width:500px) {
+  .ambient {min-height:55vh;padding-inline:0}
+  .ambient-clock {font-size:clamp(52px,16vw,120px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .ambient-scenery::before,.ambient-scenery::after {animation:none !important}
+}
+@media(forced-colors:active) {
+  .ambient-scenery {display:none}
+  .theme-control select {border-color:ButtonText}
+}

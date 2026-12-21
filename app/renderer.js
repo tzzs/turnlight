@@ -6,6 +6,57 @@
   const empty = byId('empty');
   const notifications = byId('notifications');
   const fullscreen = byId('fullscreen');
+  const theme = byId('theme');
+  const motion = byId('motion');
+  const root = document.documentElement;
+  const dateLabel = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric' });
+  const clockLabel = new Intl.DateTimeFormat(undefined, { hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+  const validThemes = new Set(['board', 'tide', 'sun', 'grid']);
+  function preference(key) {
+    try { return localStorage.getItem('turnlight.' + key); } catch { return null; }
+  }
+  function savePreference(key, value) {
+    try { localStorage.setItem('turnlight.' + key, value); } catch {}
+  }
+  let boardState;
+  let clockTimer;
+  let ambient = false;
+  let paused = preference('motion') === 'paused';
+  function syncClock() {
+    clearTimeout(clockTimer);
+    root.dataset.clockVisible = String(!document.hidden);
+    if (!ambient || document.hidden) return;
+    const now = new Date();
+    const clock = byId('ambient-clock');
+    clock.textContent = clockLabel.format(now);
+    clock.dateTime = now.toTimeString().slice(0, 5);
+    byId('ambient-date').textContent = dateLabel.format(now);
+    clockTimer = setTimeout(syncClock, 60_000 - (now.getTime() % 60_000) + 40);
+  }
+  function syncMotion() {
+    root.dataset.motionPaused = String(paused);
+    motion.setAttribute('aria-pressed', String(paused));
+    motion.textContent = paused ? 'Resume motion' : 'Pause motion';
+  }
+  function selectTheme(value) {
+    const next = validThemes.has(value) ? value : 'board';
+    theme.value = next;
+    root.dataset.theme = next;
+    ambient = next !== 'board';
+    document.querySelector('.ambient').hidden = !ambient;
+    document.querySelector('.ambient-scenery').hidden = !ambient;
+    for (const selector of ['.intro', '.tally', '.sessions']) {
+      document.querySelector(selector).hidden = ambient;
+    }
+    motion.hidden = !ambient;
+    if (ambient) {
+      list.replaceChildren();
+      lastIdentity = '';
+      byId('hero-detail').textContent = '';
+    }
+    syncClock();
+    if (boardState) render(boardState);
+  }
   const display = {
     running: 'Running', attention: 'Needs attention', ended: 'Turn ended',
     stale: 'Stale', interrupted: 'Interrupted', failed: 'Failed',
@@ -60,10 +111,24 @@
   }
   function render(board) {
     if (!board) return;
+    boardState = board;
+    const feedLabel = board.demo ? 'Demo · synthetic events' : board.unavailable ? 'Feed unavailable' : board.feed === 'ready' ? 'Recent local events' : 'Waiting for local events';
+    byId('feed-label').textContent = feedLabel;
+    if (ambient) {
+      byId('ambient-feed').textContent = board.unavailable ? 'Local feed unavailable' : board.demo ? 'Synthetic events' : board.feed === 'ready' ? 'Recent local events' : 'Waiting for local events';
+      const values = ['running','attention','ended'].map(mode =>
+        board.unavailable ? '—' : String(board.counts[mode]));
+      ['running','attention','ended'].forEach((mode, index) => {
+        byId('ambient-' + mode).textContent = values[index];
+      });
+      const message = board.unavailable ? 'Local feed unavailable.' :
+        'Running: ' + values[0] + '. Needs attention: ' + values[1] + '. Turn ended: ' + values[2] + '.';
+      if (message !== announced) byId('session-announcement').textContent = announced = message;
+      return;
+    }
     const now = validTime(board.now) ? board.now : Date.now();
     const items = board.sessions.filter(item => Object.hasOwn(display, item.state))
       .sort((a, b) => rank[a.state] - rank[b.state] || (b.lastAt ?? 0) - (a.lastAt ?? 0));
-    byId('feed-label').textContent = board.demo ? 'Demo · synthetic events' : board.unavailable ? 'Feed unavailable' : board.feed === 'ready' ? 'Recent local events' : 'Waiting for local events';
     const attention = items.filter(item => item.state === 'attention');
     const endedEarly = items.filter(item => item.state === 'failed' || item.state === 'interrupted');
     const running = items.filter(item => item.state === 'running');
@@ -120,6 +185,18 @@
     fullscreen.setAttribute('aria-pressed', String(next.fullscreen));
     byId('fullscreen-value').textContent = next.fullscreen ? 'Exit fullscreen' : 'Fullscreen';
   }
+  selectTheme(preference('theme'));
+  syncMotion();
+  document.addEventListener('visibilitychange', syncClock);
+  theme.addEventListener('change', () => {
+    selectTheme(theme.value);
+    savePreference('theme', theme.value);
+  });
+  motion.addEventListener('click', () => {
+    paused = !paused;
+    syncMotion();
+    savePreference('motion', paused ? 'paused' : 'enabled');
+  });
   if (!app) return;
   app.onBoard(render);
   app.onSettings(settings);
@@ -128,6 +205,7 @@
     render(initial.board);
   }).catch(() => {
     byId('hero').textContent = 'Local board unavailable';
+    byId('ambient-feed').textContent = 'Local board unavailable';
     byId('empty-title').textContent = 'Could not connect to the local board';
     byId('empty-detail').textContent = 'Quit Turnlight and open it again.';
   });

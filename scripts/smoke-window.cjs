@@ -107,6 +107,37 @@ async function inspect(window, { out, demo }) {
   await delay(500);
   const compact = await expectContent(true);
   await card(demo ? 'demo-light-compact.png' : live ? 'live-light-compact.png' : 'empty-light-compact.png');
+  if (demo) {
+    await execute('document.activeElement.blur()');
+    const choose = value => execute(`(()=>{const theme=document.getElementById('theme');theme.value='${value}';theme.dispatchEvent(new Event('change'));})()`);
+    for (const name of ['tide','sun','grid']) {
+      await choose(name);
+      const ambient = await execute("({rows:document.querySelectorAll('.session').length,visible:!document.querySelector('.ambient').hidden,clock:document.getElementById('ambient-clock').dateTime,details:document.getElementById('hero-detail').textContent,attention:document.getElementById('ambient-attention').textContent,overflow:document.documentElement.scrollWidth>innerWidth,background:getComputedStyle(document.querySelector('.ambient-scenery'),'::before').backgroundImage})");
+      assert(ambient.visible && !ambient.overflow && ambient.rows === 0 && ambient.details === '');
+      assert.match(ambient.clock, /^\d{2}:\d{2}$/);
+      assert.equal(ambient.attention, '1');
+      assert.notEqual(ambient.background, 'none');
+      window.setContentSize(1180, 756);
+      await delay(130);
+      await card('ambient-' + name + '.png');
+      window.setContentSize(428, 740);
+      await delay(150);
+    }
+    const animationState = () => execute("getComputedStyle(document.querySelector('.ambient-scenery'),'::after').animationPlayState");
+    await execute("document.getElementById('motion').click()");
+    assert.equal(await animationState(), 'paused');
+    assert.equal(await execute("localStorage.getItem('turnlight.motion')"), 'paused');
+    assert.equal(await execute("localStorage.getItem('turnlight.theme')"), 'grid');
+    content.debugger.attach('1.3');
+    try {
+      await content.debugger.sendCommand('Emulation.setEmulatedMedia', { features:[{name:'prefers-reduced-motion',value:'reduce'}] });
+      assert.equal(await execute("getComputedStyle(document.querySelector('.ambient-scenery'),'::after').animationName"), 'none');
+    } finally {
+      content.debugger.detach();
+    }
+    await choose('board');
+    await expectContent(true);
+  }
   assert.equal(window.isVisible(), false);
   console.log(JSON.stringify({ demo, live, wide, compact, focus, fullscreenIPCRejectsInvalidValue:true, liveReplayStable:live, privateDesktop:Boolean(process.env.TURNLIGHT_SMOKE_PRIVATE_DESKTOP) }));
 }

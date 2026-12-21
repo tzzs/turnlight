@@ -11,11 +11,21 @@
 </head>
 <body>
   <a class="skip" href="#board">Skip to board</a>
+  <div class="ambient-scenery" aria-hidden="true" hidden></div>
   <div class="shell">
     <header class="masthead">
       <div class="identity">Turnlight</div>
       <div class="controls">
         <span class="feed" id="feed-label">Waiting for local events</span>
+        <label class="theme-control">Theme
+          <select id="theme">
+            <option value="board">Departure Board</option>
+            <option value="tide">Midnight Tide</option>
+            <option value="sun">Solar Dial</option>
+            <option value="grid">Night Grid</option>
+          </select>
+        </label>
+        <button id="motion" type="button" aria-pressed="false" hidden>Pause motion</button>
         <button id="notifications" type="button" aria-pressed="false" title="Toggle Windows notifications" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
           <span>Notifications</span><small id="notify-value">Off</small>
@@ -27,6 +37,17 @@
       </div>
     </header>
     <main id="board" tabindex="-1">
+      <section class="ambient" aria-label="Clock and agent activity" hidden>
+        <p id="ambient-date" class="ambient-date"></p>
+        <time id="ambient-clock" class="ambient-clock"></time>
+        <p class="ambient-feed" id="ambient-feed">Waiting for local events</p>
+        <dl class="ambient-stats">
+          <div><dt>Running</dt><dd id="ambient-running">—</dd></div>
+          <div data-state="attention"><dt>Needs attention</dt><dd id="ambient-attention">—</dd></div>
+          <div><dt>Turn ended</dt><dd id="ambient-ended">—</dd></div>
+        </dl>
+      </section>
+      <p id="session-announcement" class="sr-only" aria-live="polite"></p>
       <section class="intro" aria-labelledby="hero">
         <p class="eyebrow">Agent activity</p>
         <h1 id="hero" data-state="stale">Waiting for activity</h1>
@@ -40,7 +61,6 @@
       </ul>
       <section class="sessions" aria-labelledby="session-title">
         <header class="section-head"><h2 id="session-title">Sessions</h2><span id="session-count"></span></header>
-        <p id="session-announcement" class="sr-only" aria-live="polite"></p>
         <div id="empty" class="empty"><p class="eyebrow">LOCAL EVENT FEED</p><h3 id="empty-title">Waiting for the local feed</h3><p id="empty-detail">Turnlight reads confirmed agent updates on this device.</p></div>
         <div id="session-columns" class="session-columns" aria-hidden="true" hidden><span>Project</span><span>Agent</span><span>Status</span><span>Last seen</span></div>
         <ul id="session-list" class="session-list" aria-label="Recent agent sessions" hidden></ul>

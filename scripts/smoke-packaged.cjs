@@ -69,12 +69,18 @@ async function verify(exe, output) {
       if (status?.names?.length >= 3) break;
       await delay(160);
     }
-    assert(status?.noNode && status.bellDisabled && /DEMO/.test(status.label));
+    assert(status?.noNode && status.bellDisabled && /demo/i.test(status.label));
     for (const state of ['running', 'attention', 'ended']) assert(status.states.includes(state));
+    const evaluate = async expression => (await call('Runtime.evaluate', { expression, returnByValue:true })).result?.result?.value;
+    const profileChoice = await evaluate("(()=>{const theme=document.getElementById('theme');theme.value='tide';theme.dispatchEvent(new Event('change'));return {theme:document.documentElement.dataset.theme,clock:document.getElementById('ambient-clock').dateTime,rows:document.querySelectorAll('.session-project').length,attention:document.getElementById('ambient-attention').textContent};})()");
+    assert.equal(profileChoice?.theme, 'tide');
+    assert.match(profileChoice.clock, /^\d{2}:\d{2}$/);
+    assert.equal(profileChoice.rows, 0);
+    assert.equal(profileChoice.attention, '1');
     const image = await call('Page.captureScreenshot', { format:'png' });
     assert(image.result?.data);
     await fs.writeFile(path.join(output, 'packaged-demo.png'), Buffer.from(image.result.data, 'base64'));
-    console.log(JSON.stringify({ packaged:true, fromOwnResources:true, electron:cp.pid, localIsolatedDemo:true, ...status }));
+    console.log(JSON.stringify({ packaged:true, fromOwnResources:true, electron:cp.pid, localIsolatedDemo:true, ambientTheme:profileChoice.theme, ...status }));
   } finally {
     socket?.close();
     if (cp.exitCode === null) cp.kill();
