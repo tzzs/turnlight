@@ -20,11 +20,14 @@ async function inspect(window, { out, demo }) {
   assert.equal(data.settings.notifications, false);
   assert.equal(window.isVisible(), false);
   const expectContent = async compact => {
-    const s = await execute("({width: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, status: Array.from(document.querySelectorAll('.session')).map(e => e.dataset.state), empty: !document.getElementById('empty').hidden, buttonName:document.getElementById('fullscreen').textContent.trim(), noNode:typeof require==='undefined', count:document.getElementById('session-count').textContent, columns:getComputedStyle(document.querySelector('.tally')).gridTemplateColumns.split(' ').length})");
+    const s = await execute("({width: innerWidth, overflow: document.documentElement.scrollWidth > innerWidth, status: Array.from(document.querySelectorAll('.session')).map(e => e.dataset.state), empty: !document.getElementById('empty').hidden, buttonName:document.getElementById('fullscreen').textContent.trim(), noNode:typeof require==='undefined', count:document.getElementById('session-count').textContent, headline:document.getElementById('hero').textContent, feed:document.getElementById('feed-label').textContent, sessionHead:getComputedStyle(document.getElementById('session-columns')).display, columns:getComputedStyle(document.querySelector('.tally')).gridTemplateColumns.split(' ').length})");
     assert(s.noNode && !s.overflow, JSON.stringify(s));
     assert.equal(s.columns, compact ? 2 : 4);
     assert(s.buttonName.includes('Fullscreen'));
+    assert.equal(s.sessionHead === 'none', compact || s.empty);
     if (demo) {
+      assert.match(s.headline, /^\d+ needs? attention$/);
+      assert.match(s.feed, /synthetic events/);
       assert(s.status.includes('running') && s.status.includes('attention') && s.status.includes('ended') && !s.empty);
     } else if (live) {
       assert(!s.empty && s.status.includes('stale'));
@@ -74,6 +77,10 @@ async function inspect(window, { out, demo }) {
 
   }
   await card(demo ? 'demo-dark.png' : live ? 'live-dark.png' : 'empty-dark.png');
+  if (demo) {
+    nativeTheme.themeSource = 'light';
+    await card('demo-light-wide.png');
+  }
 
   content.debugger.attach('1.3');
   try {

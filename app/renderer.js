@@ -39,7 +39,8 @@
     const info = element('div', 'session-info');
     const title = element('h3', 'session-project', item.project || 'Unnamed project');
     title.dir = 'auto';
-    info.append(title, element('p', 'session-source', item.source || 'Local agent'));
+    info.append(title);
+    const source = element('span', 'session-source', item.source || 'Local agent');
     const signal = element('div', 'session-signal');
     signal.append(element('span', 'label', 'Last confirmed action'));
     const action = element('span', 'action', item.action || 'No action reported');
@@ -53,8 +54,8 @@
       time.title = eventTime.format(item.lastAt);
       time.setAttribute('aria-label', 'Last confirmed ' + eventTime.format(item.lastAt));
     }
-    status.append(badge, time);
-    entry.append(info, signal, status);
+    status.append(badge);
+    entry.append(info, source, status, time, signal);
     return entry;
   }
   function render(board) {
@@ -62,7 +63,21 @@
     const now = validTime(board.now) ? board.now : Date.now();
     const items = board.sessions.filter(item => Object.hasOwn(display, item.state))
       .sort((a, b) => rank[a.state] - rank[b.state] || (b.lastAt ?? 0) - (a.lastAt ?? 0));
-    byId('feed-label').textContent = board.demo ? 'DEMO · SYNTHETIC EVENTS' : board.unavailable ? 'LOCAL FEED UNAVAILABLE' : board.feed === 'ready' ? 'RECENT LOCAL EVENTS' : 'WAITING FOR LOCAL EVENTS';
+    byId('feed-label').textContent = board.demo ? 'Demo · synthetic events' : board.unavailable ? 'Feed unavailable' : board.feed === 'ready' ? 'Recent local events' : 'Waiting for local events';
+    const attention = items.filter(item => item.state === 'attention');
+    const endedEarly = items.filter(item => item.state === 'failed' || item.state === 'interrupted');
+    const running = items.filter(item => item.state === 'running');
+    const headline = byId('hero');
+    headline.dataset.state = board.unavailable ? 'stale' : attention.length ? 'attention' : endedEarly.length ? endedEarly[0].state : running.length ? 'running' : 'stale';
+    headline.textContent = board.unavailable ? 'Local feed unavailable'
+      : attention.length ? attention.length + (attention.length === 1 ? ' needs attention' : ' need attention')
+      : endedEarly.length ? endedEarly.length + (endedEarly.length === 1 ? ' turn ended early' : ' turns ended early')
+      : running.length ? running.length + ' running'
+      : items.length ? 'No current activity observed' : 'Waiting for activity';
+    const lead = attention[0] || endedEarly[0] || running[0];
+    byId('hero-detail').textContent = !board.unavailable && lead
+      ? (lead.project || 'Unnamed project') + ' / ' + (lead.source || 'Local agent') + ' · ' + (lead.action || display[lead.state])
+      : board.unavailable ? 'Current agent status cannot be confirmed.' : 'Turnlight shows reported activity, not a guarantee of success.';
     byId('checked').textContent = board.unavailable ? 'Could not read the feed' : 'Checked ' + localTime.format(now);
     for (const mode of ['running', 'attention', 'ended', 'stale']) {
       byId('count-' + mode).textContent = board.unavailable ? '—' : String(board.counts[mode]);
@@ -70,6 +85,7 @@
     byId('session-count').textContent = items.length === 1 ? '1 session' : items.length + ' sessions';
     empty.hidden = items.length > 0;
     list.hidden = !empty.hidden;
+    byId('session-columns').hidden = list.hidden;
     if (!items.length) {
       byId('empty-title').textContent = board.unavailable ? 'The local feed is unavailable' : 'No agent activity yet';
       byId('empty-detail').textContent = board.unavailable
@@ -111,6 +127,7 @@
     settings(initial.settings);
     render(initial.board);
   }).catch(() => {
+    byId('hero').textContent = 'Local board unavailable';
     byId('empty-title').textContent = 'Could not connect to the local board';
     byId('empty-detail').textContent = 'Quit Turnlight and open it again.';
   });
