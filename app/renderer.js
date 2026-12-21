@@ -6,6 +6,7 @@
   const empty = byId('empty');
   const notifications = byId('notifications');
   const fullscreen = byId('fullscreen');
+  const exitFullscreen = byId('immersive-exit');
   const theme = byId('theme');
   const motion = byId('motion');
   const root = document.documentElement;
@@ -112,6 +113,8 @@
   function render(board) {
     if (!board) return;
     boardState = board;
+    root.dataset.demo = String(board.demo);
+    root.dataset.feedStatus = board.unavailable ? 'unavailable' : board.demo || board.feed === 'ready' ? 'ready' : 'waiting';
     const feedLabel = board.demo ? 'Demo · synthetic events' : board.unavailable ? 'Feed unavailable' : board.feed === 'ready' ? 'Recent local events' : 'Waiting for local events';
     byId('feed-label').textContent = feedLabel;
     if (ambient) {
@@ -178,7 +181,14 @@
     }
   }
   function settings(next) {
+    const wasFullscreen = Boolean(state.fullscreen);
     state = next;
+    root.dataset.fullscreen = String(next.fullscreen);
+    exitFullscreen.hidden = !next.fullscreen;
+    if (wasFullscreen !== next.fullscreen) {
+      const target = next.fullscreen ? byId('board') : fullscreen;
+      target.focus({ preventScroll: true });
+    }
     notifications.disabled = !next.notificationsAvailable;
     notifications.setAttribute('aria-pressed', String(next.notifications));
     byId('notify-value').textContent = next.notifications ? 'On' : 'Off';
@@ -214,5 +224,8 @@
   });
   fullscreen.addEventListener('click', async () => {
     try { settings(await app.setFullscreen(!state.fullscreen)); } catch {}
+  });
+  exitFullscreen.addEventListener('click', async () => {
+    try { settings(await app.setFullscreen(false)); } catch {}
   });
 })();

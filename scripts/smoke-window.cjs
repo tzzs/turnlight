@@ -109,6 +109,11 @@ async function inspect(window, { out, demo }) {
   await card(demo ? 'demo-light-compact.png' : live ? 'live-light-compact.png' : 'empty-light-compact.png');
   if (demo) {
     await execute('document.activeElement.blur()');
+    window.setFullScreen(true);
+    for (let i = 0; i < 20 && !await execute("document.documentElement.dataset.fullscreen === 'true'"); i++) await delay(100);
+    const immersive = await execute("({ active:document.documentElement.dataset.fullscreen, head:getComputedStyle(document.querySelector('.masthead')).display, foot:getComputedStyle(document.querySelector('footer')).display, stats:getComputedStyle(document.querySelector('.tally')).display, exit:!document.getElementById('immersive-exit').hidden })");
+    assert.deepEqual(immersive, { active:'true', head:'none', foot:'none', stats:'none', exit:true });
+    await card('immersive-board.png');
     const choose = value => execute(`(()=>{const theme=document.getElementById('theme');theme.value='${value}';theme.dispatchEvent(new Event('change'));})()`);
     for (const name of ['tide','sun','grid']) {
       await choose(name);
@@ -119,7 +124,20 @@ async function inspect(window, { out, demo }) {
       assert.notEqual(ambient.background, 'none');
       window.setContentSize(1180, 756);
       await delay(130);
-      await card('ambient-' + name + '.png');
+      await card('immersive-' + name + '.png');
+      if (process.env.TURNLIGHT_SMOKE_CAPTURE_MOTION === '1') {
+        const track = path.join(out, 'motion-' + name);
+        await fs.mkdir(track);
+        const begin = Date.now();
+        const geometry = window.getContentBounds();
+        for (let f = 0; f < 24; f++) {
+          const wait = begin + f * 250 - Date.now();
+          if (wait > 0) await delay(wait);
+          const frame = await content.capturePage({x:0,y:0,width:geometry.width,height:geometry.height},{stayHidden:true});
+          assert(!frame.isEmpty());
+          await fs.writeFile(path.join(track, String(f).padStart(3, '0') + '.png'),frame.toPNG());
+        }
+      }
       window.setContentSize(428, 740);
       await delay(150);
     }
@@ -136,7 +154,14 @@ async function inspect(window, { out, demo }) {
       content.debugger.detach();
     }
     await choose('board');
+    await execute("document.getElementById('immersive-exit').click()");
+    for (let i = 0; i < 20 && !await execute("document.documentElement.dataset.fullscreen === 'false'"); i++) await delay(100);
+    assert.equal(await execute("document.documentElement.dataset.fullscreen"), 'false');
+    assert.equal(await execute("document.activeElement.id"), 'fullscreen');
+    window.setContentSize(428, 740);
+    await delay(160);
     await expectContent(true);
+    window.hide();
   }
   assert.equal(window.isVisible(), false);
   console.log(JSON.stringify({ demo, live, wide, compact, focus, fullscreenIPCRejectsInvalidValue:true, liveReplayStable:live, privateDesktop:Boolean(process.env.TURNLIGHT_SMOKE_PRIVATE_DESKTOP) }));

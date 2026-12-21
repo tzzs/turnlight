@@ -110,7 +110,7 @@ function registerIPC() {
   });
 }
 function makeWindow() {
-  const local = session.fromPartition('turnlight');
+  const local = session.fromPartition('persist:turnlight');
   local.on('will-download', event => event.preventDefault());
   local.setPermissionRequestHandler((_contents, _permission, done) => done(false));
   local.setPermissionCheckHandler(() => false);

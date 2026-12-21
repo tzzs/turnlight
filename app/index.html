@@ -12,6 +12,7 @@
 <body>
   <a class="skip" href="#board">Skip to board</a>
   <div class="ambient-scenery" aria-hidden="true" hidden></div>
+  <span class="demo-mark" aria-hidden="true">Demo</span>
   <div class="shell">
     <header class="masthead">
       <div class="identity">Turnlight</div>
@@ -30,7 +31,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
           <span>Notifications</span><small id="notify-value">Off</small>
         </button>
-        <button id="fullscreen" type="button" aria-pressed="false" aria-keyshortcuts="F11 Escape">
+        <button id="fullscreen" type="button" aria-pressed="false" aria-keyshortcuts="F11 Escape" title="F11 to enter; Esc or F11 to exit">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4m0 8v4h-4m-8 0H4v-4"/></svg>
           <span id="fullscreen-value">Fullscreen</span><kbd>F11</kbd>
         </button>
@@ -66,6 +67,7 @@
         <ul id="session-list" class="session-list" aria-label="Recent agent sessions" hidden></ul>
       </section>
     </main>
+    <button id="immersive-exit" type="button" hidden aria-keyshortcuts="Escape F11">Exit fullscreen</button>
     <footer><span>Local events · Last 24 hours · No prompts or transcripts</span><span>Minimize to keep monitoring. Closing stops it.</span></footer>
   </div>
 </body>
