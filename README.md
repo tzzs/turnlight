@@ -4,6 +4,8 @@
 
 A local Windows dashboard for Codex CLI and Claude Code hook activity. It shows recent evidence, not a guarantee that an agent is still running or that a turn succeeded.
 
+Use **Theme** for Departure Board (project detail) or Midnight Tide, Solar Dial, Night Grid, and Ribbon Current (clock and aggregate counts only). Clock themes omit project names and agent actions. **Pause motion** freezes the background; system reduced-motion also disables the animation. The theme and motion choice are saved on this device.
+
 ## Try it on Windows
 
 Requires Node.js 22.12+ and npm. From this directory in PowerShell:

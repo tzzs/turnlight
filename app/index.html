@@ -11,40 +11,65 @@
 </head>
 <body>
   <a class="skip" href="#board">Skip to board</a>
+  <div class="ambient-scenery" aria-hidden="true" hidden><canvas id="ribbons" hidden></canvas></div>
+  <span class="demo-mark" aria-hidden="true">Demo</span>
   <div class="shell">
     <header class="masthead">
-      <div class="identity"><span class="mark" aria-hidden="true"></span><span>TURNLIGHT</span></div>
+      <div class="identity">Turnlight</div>
       <div class="controls">
+        <span class="feed" id="feed-label">Waiting for local events</span>
+        <label class="theme-control">Theme
+          <select id="theme">
+            <option value="board">Departure Board</option>
+            <option value="tide">Midnight Tide</option>
+            <option value="sun">Solar Dial</option>
+            <option value="grid">Night Grid</option>
+            <option value="ribbons">Ribbon Current</option>
+          </select>
+        </label>
+        <button id="motion" type="button" aria-pressed="false" hidden>Pause motion</button>
         <button id="notifications" type="button" aria-pressed="false" title="Toggle Windows notifications" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
           <span>Notifications</span><small id="notify-value">Off</small>
         </button>
-        <button id="fullscreen" type="button" aria-pressed="false" aria-keyshortcuts="F11 Escape">
+        <button id="fullscreen" type="button" aria-pressed="false" aria-keyshortcuts="F11 Escape" title="F11 to enter; Esc or F11 to exit">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4m0 8v4h-4m-8 0H4v-4"/></svg>
           <span id="fullscreen-value">Fullscreen</span><kbd>F11</kbd>
         </button>
       </div>
     </header>
     <main id="board" tabindex="-1">
+      <section class="ambient" aria-label="Clock and agent activity" hidden>
+        <p id="ambient-date" class="ambient-date"></p>
+        <time id="ambient-clock" class="ambient-clock"></time>
+        <p class="ambient-feed" id="ambient-feed">Waiting for local events</p>
+        <dl class="ambient-stats">
+          <div><dt>Running</dt><dd id="ambient-running">—</dd></div>
+          <div data-state="attention"><dt>Needs attention</dt><dd id="ambient-attention">—</dd></div>
+          <div><dt>Turn ended</dt><dd id="ambient-ended">—</dd></div>
+        </dl>
+      </section>
+      <p id="session-announcement" class="sr-only" aria-live="polite"></p>
       <section class="intro" aria-labelledby="hero">
-        <div class="eyebrow"><span class="pulse" aria-hidden="true"></span><span id="feed-label">LOCAL MONITOR</span></div>
-        <h1 id="hero">Agent board<span aria-hidden="true">.</span></h1>
-        <div class="intro-line"><p>See which agents are working and which need you.</p><span id="checked"></span></div>
+        <p class="eyebrow">Agent activity</p>
+        <h1 id="hero" data-state="stale">Waiting for activity</h1>
+        <div class="intro-line"><p id="hero-detail">No current status can be confirmed.</p><span id="checked"></span></div>
       </section>
       <ul class="tally" aria-label="Session counts">
-        <li data-state="running"><span class="category"><span class="dot"></span>Running</span><strong id="count-running">0</strong></li>
-        <li data-state="attention"><span class="category"><span class="dot"></span>Needs attention</span><strong id="count-attention">0</strong></li>
-        <li data-state="ended"><span class="category"><span class="dot"></span>Turn ended</span><strong id="count-ended">0</strong></li>
-        <li data-state="stale"><span class="category"><span class="dot"></span>Stale</span><strong id="count-stale">0</strong></li>
+        <li data-state="running"><span class="category">Running</span><strong id="count-running">0</strong></li>
+        <li data-state="attention"><span class="category">Needs attention</span><strong id="count-attention">0</strong></li>
+        <li data-state="ended"><span class="category">Turn ended</span><strong id="count-ended">0</strong></li>
+        <li data-state="stale"><span class="category">Stale</span><strong id="count-stale">0</strong></li>
       </ul>
       <section class="sessions" aria-labelledby="session-title">
         <header class="section-head"><h2 id="session-title">Sessions</h2><span id="session-count"></span></header>
-        <p id="session-announcement" class="sr-only" aria-live="polite"></p>
         <div id="empty" class="empty"><p class="eyebrow">LOCAL EVENT FEED</p><h3 id="empty-title">Waiting for the local feed</h3><p id="empty-detail">Turnlight reads confirmed agent updates on this device.</p></div>
+        <div id="session-columns" class="session-columns" aria-hidden="true" hidden><span>Project</span><span>Agent</span><span>Status</span><span>Last seen</span></div>
         <ul id="session-list" class="session-list" aria-label="Recent agent sessions" hidden></ul>
       </section>
     </main>
-    <footer><span><span class="dot" aria-hidden="true"></span>Local only · No prompts or transcripts</span><span>Minimize to keep monitoring. Closing stops it.</span></footer>
+    <button id="immersive-exit" type="button" hidden aria-keyshortcuts="Escape F11">Exit fullscreen</button>
+    <footer><span>Local events · Last 24 hours · No prompts or transcripts</span><span>Minimize to keep monitoring. Closing stops it.</span></footer>
   </div>
 </body>
 </html>

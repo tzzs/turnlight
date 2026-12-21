@@ -132,7 +132,7 @@ test('the Electron controller toggles F11, exits on Escape and ignores repeats',
   assert.throws(() => ipc.get('turnlight:fullscreen')(exactFrame, 'true'), /Invalid/);
 });
 
-test('board text and state badges retain at least 4.5:1 contrast in both palettes', () => {
+test('board text and state labels retain at least 4.5:1 contrast in both palettes', () => {
   const palettes = [...file('styles.css').matchAll(/:root\s*\{([^}]+)\}/g)].slice(0, 2)
     .map(match => Object.fromEntries([...match[1].matchAll(/--([\w-]+):#([0-9a-f]{6})/g)].map(entry => [entry[1], entry[2]])));
   assert.equal(palettes.length, 2);
@@ -141,8 +141,8 @@ test('board text and state badges retain at least 4.5:1 contrast in both palette
     .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
     .reduce((sum, value, index) => sum + value * [0.2126,0.7152,0.0722][index], 0);
   for (const palette of palettes) {
-    const pairs = [['ink','bg'],['muted','sheet'],['accent','bg'],
-      ...['running','attention','ended','stale','interrupted','failed'].map(mode => [mode, mode + '-bg'])];
+    const pairs = [['ink','bg'],['muted','bg'],['ink','well'],
+      ...['running','attention','ended','stale','interrupted','failed'].map(mode => [mode, 'bg'])];
     for (const [foreground, background] of pairs) {
       const a = luminance(palette[foreground]), b = luminance(palette[background]);
       const ratio = (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05);
