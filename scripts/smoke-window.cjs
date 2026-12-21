@@ -109,23 +109,38 @@ async function inspect(window, { out, demo }) {
   await card(demo ? 'demo-light-compact.png' : live ? 'live-light-compact.png' : 'empty-light-compact.png');
   if (demo) {
     await execute('document.activeElement.blur()');
+    if (process.env.TURNLIGHT_SMOKE_PRIVATE_DESKTOP) window.show();
     window.setFullScreen(true);
     for (let i = 0; i < 20 && !await execute("document.documentElement.dataset.fullscreen === 'true'"); i++) await delay(100);
     const immersive = await execute("({ active:document.documentElement.dataset.fullscreen, head:getComputedStyle(document.querySelector('.masthead')).display, foot:getComputedStyle(document.querySelector('footer')).display, stats:getComputedStyle(document.querySelector('.tally')).display, exit:!document.getElementById('immersive-exit').hidden })");
     assert.deepEqual(immersive, { active:'true', head:'none', foot:'none', stats:'none', exit:true });
     await card('immersive-board.png');
     const choose = value => execute(`(()=>{const theme=document.getElementById('theme');theme.value='${value}';theme.dispatchEvent(new Event('change'));})()`);
-    for (const name of ['tide','sun','grid']) {
+    for (const name of ['tide','sun','grid','ribbons']) {
       await choose(name);
       const ambient = await execute("({rows:document.querySelectorAll('.session').length,visible:!document.querySelector('.ambient').hidden,clock:document.getElementById('ambient-clock').dateTime,details:document.getElementById('hero-detail').textContent,attention:document.getElementById('ambient-attention').textContent,overflow:document.documentElement.scrollWidth>innerWidth,background:getComputedStyle(document.querySelector('.ambient-scenery'),'::before').backgroundImage})");
       assert(ambient.visible && !ambient.overflow && ambient.rows === 0 && ambient.details === '');
       assert.match(ambient.clock, /^\d{2}:\d{2}$/);
       assert.equal(ambient.attention, '1');
-      assert.notEqual(ambient.background, 'none');
+      if (name === 'ribbons') {
+        const snapshot = () => execute("(()=>{const c=document.getElementById('ribbons');return { width:c.width,height:c.height,bytes:[...c.getContext('2d').getImageData(Math.floor(c.width*.66),Math.floor(c.height*.45),1,Math.max(1,Math.floor(c.height*.48))).data] };})()");
+        const first = await snapshot();
+        assert(first.width > 0 && first.width <= 1440 && first.height <= 900);
+        await delay(550);
+        const next = await snapshot();
+        assert.notDeepEqual(next.bytes, first.bytes, 'Ribbon pixels did not advance in fullscreen');
+        await execute("document.getElementById('motion').click()");
+        const stopped = await snapshot();
+        await delay(225);
+        assert.deepEqual((await snapshot()).bytes, stopped.bytes);
+        await execute("document.getElementById('motion').click()");
+      } else {
+        assert.notEqual(ambient.background, 'none');
+      }
       window.setContentSize(1180, 756);
       await delay(130);
       await card('immersive-' + name + '.png');
-      if (process.env.TURNLIGHT_SMOKE_CAPTURE_MOTION === '1') {
+      if (['1', name].includes(process.env.TURNLIGHT_SMOKE_CAPTURE_MOTION)) {
         const track = path.join(out, 'motion-' + name);
         await fs.mkdir(track);
         const begin = Date.now();
@@ -141,6 +156,7 @@ async function inspect(window, { out, demo }) {
       window.setContentSize(428, 740);
       await delay(150);
     }
+    await choose('grid');
     const animationState = () => execute("getComputedStyle(document.querySelector('.ambient-scenery'),'::after').animationPlayState");
     await execute("document.getElementById('motion').click()");
     assert.equal(await animationState(), 'paused');

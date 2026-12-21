@@ -12,7 +12,7 @@
   const root = document.documentElement;
   const dateLabel = new Intl.DateTimeFormat(undefined, { weekday:'long', month:'long', day:'numeric' });
   const clockLabel = new Intl.DateTimeFormat(undefined, { hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
-  const validThemes = new Set(['board', 'tide', 'sun', 'grid']);
+  const validThemes = new Set(['board', 'tide', 'sun', 'grid', 'ribbons']);
   function preference(key) {
     try { return localStorage.getItem('turnlight.' + key); } catch { return null; }
   }
@@ -23,6 +23,71 @@
   let clockTimer;
   let ambient = false;
   let paused = preference('motion') === 'paused';
+  const ribbons = byId('ribbons');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const highContrast = matchMedia('(forced-colors: active)');
+  let frame = 0;
+  let lastFrame = 0;
+  let seconds = 0;
+  let context;
+  function paintRibbons() {
+    const w = ribbons.width;
+    const h = ribbons.height;
+    context.clearRect(0, 0, w, h);
+    const ink = context.createLinearGradient(0, h * .24, w, h);
+    ink.addColorStop(0, 'rgba(81, 141, 134, 0)');
+    ink.addColorStop(.44, 'rgba(100, 166, 148, .18)');
+    ink.addColorStop(.74, 'rgba(219, 179, 132, .26)');
+    ink.addColorStop(1, 'rgba(153, 183, 155, .09)');
+    function contour(x, lane, off = 0) {
+      const phase = seconds * .49;
+      const swell = Math.sin(x * 4.8 - phase + lane * .12);
+      const cross = Math.sin(x * 8.1 + phase * .5 + lane * .31);
+      const twist = .52 + .48 * Math.sin(x * 3.7 + phase * .48);
+      return h * (.72 - .18 * x + .123 * swell + .037 * cross + (lane + off) * (.017 + twist * .021));
+    }
+    for (let lane = 0; lane < 8; lane++) {
+      context.beginPath();
+      for (let i = 0; i <= 56; i++) {
+        const x = i / 56;
+        context[i === 0 ? 'moveTo' : 'lineTo'](w * x, contour(x,lane));
+      }
+      for (let i = 56; i >= 0; i--) {
+        const x = i / 56;
+        context.lineTo(w * x, contour(x,lane,.55));
+      }
+      context.closePath();
+      context.fillStyle = ink;
+      context.fill();
+      context.strokeStyle = ink;
+      context.lineWidth = 1;
+      context.stroke();
+    }
+  }
+  function animateRibbons(now) {
+    if (!lastFrame) lastFrame = now;
+    if (now - lastFrame >= 32) {
+      seconds += Math.min(.1, (now - lastFrame) / 1000);
+      lastFrame = now;
+      paintRibbons();
+    }
+    frame = requestAnimationFrame(animateRibbons);
+  }
+  function syncRibbons() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    lastFrame = 0;
+    const on = theme.value === 'ribbons' && !highContrast.matches;
+    ribbons.hidden = !on;
+    if (!on || document.hidden) return;
+    context ??= ribbons.getContext('2d');
+    if (!context) { ribbons.hidden = true; return; }
+    const ratio = Math.min(devicePixelRatio || 1, 1440 / innerWidth, 900 / innerHeight);
+    ribbons.width = Math.max(1, Math.round(innerWidth * ratio));
+    ribbons.height = Math.max(1, Math.round(innerHeight * ratio));
+    paintRibbons();
+    if (!paused && !reducedMotion.matches) frame = requestAnimationFrame(animateRibbons);
+  }
   function syncClock() {
     clearTimeout(clockTimer);
     root.dataset.clockVisible = String(!document.hidden);
@@ -38,6 +103,7 @@
     root.dataset.motionPaused = String(paused);
     motion.setAttribute('aria-pressed', String(paused));
     motion.textContent = paused ? 'Resume motion' : 'Pause motion';
+    syncRibbons();
   }
   function selectTheme(value) {
     const next = validThemes.has(value) ? value : 'board';
@@ -56,6 +122,7 @@
       byId('hero-detail').textContent = '';
     }
     syncClock();
+    syncRibbons();
     if (boardState) render(boardState);
   }
   const display = {
@@ -197,7 +264,10 @@
   }
   selectTheme(preference('theme'));
   syncMotion();
-  document.addEventListener('visibilitychange', syncClock);
+  document.addEventListener('visibilitychange', () => { syncClock(); syncRibbons(); });
+  window.addEventListener('resize', syncRibbons);
+  reducedMotion.addEventListener('change', syncRibbons);
+  highContrast.addEventListener('change', syncRibbons);
   theme.addEventListener('change', () => {
     selectTheme(theme.value);
     savePreference('theme', theme.value);

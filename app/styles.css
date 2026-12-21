@@ -156,3 +156,7 @@ footer {display:flex;justify-content:space-between;gap:5px 16px;flex-wrap:wrap;b
 :root[data-fullscreen="true"][data-demo="true"] .demo-mark {position:fixed;display:block;inset-block-start:14px;inset-inline-start:18px;z-index:1;color:var(--muted);font-size:11px;letter-spacing:.06em}
 #immersive-exit {position:fixed;inset-block-start:10px;inset-inline-end:14px;z-index:2;opacity:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:6px 10px;min-height:40px;font-size:13px}
 #immersive-exit:hover,#immersive-exit:focus-visible {opacity:1}
+
+:root[data-theme="ribbons"] {color-scheme:dark;--bg:#121c21;--ink:#f1f0e7;--muted:#c0cdc6;--line:#708780;--well:#26363b;--attention:#ffcf8b;--focus:#b5e6e0}
+:root[data-theme="ribbons"] .ambient-scenery {background:radial-gradient(ellipse at 75% 85%,#2a3c3d 0,transparent 64%)}
+#ribbons {display:block;inline-size:100%;block-size:100%}
